@@ -1,18 +1,18 @@
 {
-  "id": "/",
+  "id": "/webos/",
   "name": "WebOS — Your space, reimagined",
   "short_name": "WebOS",
   "description": "A premium browser-based desktop workspace.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "/webos/",
+  "scope": "/webos/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#080b14",
   "theme_color": "#080b14",
   "icons": [
-    { "src": "/webos-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/webos/webos-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ],
   "shortcuts": [
-    { "name": "Open WebOS", "short_name": "Desktop", "url": "/" }
+    { "name": "Open WebOS", "short_name": "Desktop", "url": "/webos/" }
   ]
 }
