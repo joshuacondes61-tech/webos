@@ -63,6 +63,7 @@ function App() {
   const openApp = (app: AppId) => {
     const existing = windows.find(w => w.app === app);
     if (existing) {
+      setWorkspace(existing.workspace);
       setWindows(ws => ws.map(w => w.id === existing.id ? { ...w, minimized: false, z: Math.max(0, ...ws.map(x => x.z)) + 1 } : w));
       setActiveId(existing.id);
     } else {
@@ -75,6 +76,8 @@ function App() {
     setSearch("");
   };
   const focus = (id: number) => {
+    const target = windows.find(w => w.id === id);
+    if (target) setWorkspace(target.workspace);
     setWindows(ws => ws.map(w => w.id === id ? { ...w, minimized: false, z: Math.max(0, ...ws.map(x => x.z)) + 1 } : w));
     setActiveId(id);
   };
