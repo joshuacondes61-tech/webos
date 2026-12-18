@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 type AppId = "files" | "notes" | "calculator" | "settings" | "monitor" | "store" | "calendar" | "music";
-type Win = { id: number; app: AppId; title: string; x: number; y: number; width: number; height: number; minimized: boolean; maximized: boolean; z: number };
+type Win = { id: number; app: AppId; title: string; x: number; y: number; width: number; height: number; minimized: boolean; maximized: boolean; z: number; workspace: number };
 
 const appInfo: Record<AppId, { title: string; subtitle: string; icon: typeof Folder; color: string }> = {
   files: { title: "File Explorer", subtitle: "Your files, beautifully organized", icon: Folder, color: "#7c9cff" },
@@ -30,6 +30,8 @@ function App() {
   const [windows, setWindows] = useState<Win[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [nextId, setNextId] = useState(1);
+  const [workspace, setWorkspace] = useState(1);
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -66,7 +68,7 @@ function App() {
     } else {
       const id = nextId;
       setNextId(v => v + 1);
-      setWindows(ws => [...ws, { id, app, title: appInfo[app].title, x: 150 + (ws.length % 5) * 34, y: 95 + (ws.length % 5) * 28, width: app === "calculator" ? 360 : 720, height: app === "calculator" ? 520 : 500, minimized: false, maximized: false, z: Math.max(0, ...ws.map(w => w.z)) + 1 }]);
+      setWindows(ws => [...ws, { id, app, title: appInfo[app].title, x: 150 + (ws.length % 5) * 34, y: 95 + (ws.length % 5) * 28, width: app === "calculator" ? 360 : 720, height: app === "calculator" ? 520 : 500, minimized: false, maximized: false, z: Math.max(0, ...ws.map(w => w.z)) + 1, workspace }]);
       setActiveId(id);
     }
     setMenuOpen(false);
@@ -94,7 +96,7 @@ function App() {
     const onMove = (e: PointerEvent) => {
       if (!dragRef.current) return;
       const { id, dx, dy } = dragRef.current;
-      setWindows(ws => ws.map(w => w.id === id && !w.maximized ? { ...w, x: Math.max(-w.width + 120, Math.min(window.innerWidth - 100, e.clientX - dx)), y: Math.max(42, Math.min(window.innerHeight - 90, e.clientY - dy)) } : w));
+      setWindows(ws => ws.map(w => { if (w.id !== id || w.maximized) return w; const x = Math.max(-w.width + 120, Math.min(window.innerWidth - 100, e.clientX - dx)); const y = Math.max(44, Math.min(window.innerHeight - 100, e.clientY - dy)); if (e.clientY < 52) return { ...w, x: 12, y: 54, width: window.innerWidth - 24, height: window.innerHeight - 132, maximized: true }; if (e.clientX < 12) return { ...w, x: 12, y: 54, width: (window.innerWidth - 36) / 2, height: window.innerHeight - 132, maximized: false }; if (e.clientX > window.innerWidth - 12) return { ...w, x: window.innerWidth / 2 + 6, y: 54, width: (window.innerWidth - 36) / 2, height: window.innerHeight - 132, maximized: false }; return { ...w, x, y }; }));
     };
     const onUp = () => { dragRef.current = null; };
     window.addEventListener("pointermove", onMove);
@@ -105,7 +107,9 @@ function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setMenuOpen(true); }
-      if (e.key === "Escape") { setMenuOpen(false); setNotificationsOpen(false); setQuickOpen(false); }
+      if (e.key === "Escape") { setMenuOpen(false); setNotificationsOpen(false); setQuickOpen(false); setOverviewOpen(false); }
+      if (e.ctrlKey && e.key >= "1" && e.key <= "4") { e.preventDefault(); setWorkspace(Number(e.key)); setOverviewOpen(false); }
+      if (e.metaKey && e.key === "Tab") { e.preventDefault(); setOverviewOpen(v => !v); }
       if (e.altKey && e.key === "Tab") {
         e.preventDefault();
         const visible = windows.filter(w => !w.minimized);
@@ -154,7 +158,8 @@ function App() {
       </div>
       <header className="topbar" onClick={e => e.stopPropagation()}>
         <button className="top-brand" onClick={() => setMenuOpen(v => !v)}><span className="brand-mark small"><Command size={14}/></span><b>WebOS</b><ChevronDown size={13}/></button>
-        <div className="topbar-center">{active ? <><span className="active-app-dot"/> {active.title}</> : <span>Your space, reimagined</span>}</div>
+        <div className="topbar-center">{active?.workspace === workspace ? <><span className="active-app-dot"/> {active.title}</> : <span>Your space, reimagined</span>}</div>
+        <div className="workspace-switcher" aria-label="Virtual desktops">{[1,2,3,4].map(n => <button key={n} className={workspace===n?"workspace-current":""} title={"Desktop "+n+" (Ctrl+"+n+")"} onClick={()=>{setWorkspace(n);setActiveId(windows.filter(w=>w.workspace===n&&!w.minimized).sort((a,b)=>b.z-a.z)[0]?.id??null);}}>{n}</button>)}<button title="Window overview" onClick={()=>setOverviewOpen(v=>!v)}><AppWindow size={13}/></button></div>
         <div className="system-tray">
           <button aria-label="Quick settings" onClick={() => {setQuickOpen(v => !v);setNotificationsOpen(false);}}><Wifi size={15}/><span>{wifi ? "Connected" : "Offline"}</span></button>
           <button aria-label="Notifications" onClick={() => {setNotificationsOpen(v => !v);setQuickOpen(false);}}><Bell size={16}/></button>
@@ -162,13 +167,15 @@ function App() {
         </div>
       </header>
 
-      {windows.filter(w => !w.minimized).map(w => { const Icon = appInfo[w.app].icon; return <section key={w.id} className={"app-window " + (activeId === w.id ? "window-active" : "") + (w.maximized ? " maximized" : "")} style={w.maximized ? {zIndex:w.z} : {left:w.x,top:w.y,width:w.width,height:w.height,zIndex:w.z}} onPointerDown={() => focus(w.id)}>
+      {windows.filter(w => !w.minimized && w.workspace === workspace).map(w => { const Icon = appInfo[w.app].icon; return <section key={w.id} className={"app-window " + (activeId === w.id ? "window-active" : "") + (w.maximized ? " maximized" : "")} style={w.maximized ? {zIndex:w.z} : {left:w.x,top:w.y,width:w.width,height:w.height,zIndex:w.z}} onPointerDown={() => focus(w.id)}>
         <div className="window-titlebar" onPointerDown={e => { if ((e.target as HTMLElement).closest("button")) return; if (!w.maximized) dragRef.current = {id:w.id,dx:e.clientX-w.x,dy:e.clientY-w.y}; focus(w.id); }} onDoubleClick={() => updateWindow(w.id,{maximized:!w.maximized})}>
           <div className="window-app-name"><span style={{color:appInfo[w.app].color}}><Icon size={15}/></span><b>{w.title}</b></div>
           <div className="window-controls"><button aria-label="Minimize" onClick={() => minimizeWindow(w.id)}><Minus size={14}/></button><button aria-label="Maximize" onClick={() => updateWindow(w.id,{maximized:!w.maximized})}><Maximize2 size={13}/></button><button aria-label="Close" className="close-window" onClick={() => closeWindow(w.id)}><X size={14}/></button></div>
         </div>
         <div className="window-content">{renderApp(w.app)}</div>
       </section>; })}
+
+      {overviewOpen && <div className="overview-overlay" onClick={()=>setOverviewOpen(false)}><div className="overview-panel" onClick={e=>e.stopPropagation()}><div className="overview-heading"><div><b>Workspace overview</b><small>Switch desktops or return to an open window</small></div><button onClick={()=>setOverviewOpen(false)}><X size={16}/></button></div><div className="overview-desktops">{[1,2,3,4].map(n=><button key={n} className={workspace===n?"overview-desktop selected":"overview-desktop"} onClick={()=>{setWorkspace(n);setOverviewOpen(false);}}><span>Desktop {n}</span><small>{windows.filter(w=>w.workspace===n).length} windows</small></button>)}</div><div className="overview-windows">{windows.filter(w=>w.workspace===workspace).map(w=><button key={w.id} onClick={()=>{focus(w.id);setOverviewOpen(false);}}><b>{w.title}</b><small>{w.minimized?"Minimized":"Open"}</small></button>)}</div></div></div>}
 
       {menuOpen && <><div className="menu-dismiss" onClick={() => setMenuOpen(false)}/><div className="start-menu" onClick={e => e.stopPropagation()}><div className="start-search"><Search size={16}/><input autoFocus placeholder="Search apps..." value={search} onChange={e => setSearch(e.target.value)}/><kbd>ESC</kbd></div><div className="start-label"><span>YOUR APPLICATIONS</span><span>{apps.length} APPS</span></div><div className="start-app-grid">{apps.map(id => {const Icon=appInfo[id].icon;return <button key={id} onClick={()=>openApp(id)}><span style={{color:appInfo[id].color}}><Icon size={22}/></span><small>{appInfo[id].title}</small></button>;})}</div><div className="start-footer"><span><div className="profile-mini">W</div> WebOS User</span><button onClick={()=>notify("Your WebOS session is active.")}><Power size={16}/></button></div></div></>}
 
