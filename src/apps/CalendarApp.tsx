@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 type EventItem = { id: string; title: string; date: string; time: string };
 const KEY = "webos-calendar-events-v1";
@@ -12,7 +12,7 @@ export default function CalendarApp() {
   const [selected,setSelected] = useState(today);
   const save = (next: EventItem[]) => { setEvents(next); localStorage.setItem(KEY,JSON.stringify(next)); };
   const dayEvents = useMemo(() => events.filter(e=>e.date===selected).sort((a,b)=>a.time.localeCompare(b.time)),[events,selected]);
-  const submit = (e: React.FormEvent) => { e.preventDefault(); if(!title.trim()) return; save([...events,{id:crypto.randomUUID(),title:title.trim(),date,time}]); setSelected(date); setTitle(""); };
+  const submit = (e: FormEvent) => { e.preventDefault(); if(!title.trim()) return; save([...events,{id:crypto.randomUUID(),title:title.trim(),date,time}]); setSelected(date); setTitle(""); };
   const dateLabel = new Date(selected+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   return <div className="calendar-full">
     <div className="calendar-header"><div><span className="calendar-kicker">YOUR SCHEDULE</span><h2>Calendar</h2><p>Plan your days and keep important moments close.</p></div><div className="calendar-today"><span>{new Date().toLocaleDateString(undefined,{month:"short"})}</span><b>{new Date().getDate()}</b></div></div>
