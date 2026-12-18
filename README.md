@@ -44,3 +44,8 @@ WebOS runs in a browser sandbox. It cannot directly control the computer's nativ
 - Vite 6
 - Lucide React
 - Browser LocalStorage and Service Worker APIs
+
+
+## Continuous integration
+
+GitHub Actions runs the production TypeScript/Vite build for pushes and pull requests targeting `main`.
