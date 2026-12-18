@@ -3,7 +3,8 @@ import { CalendarDays, Plus, Trash2 } from "lucide-react";
 type EventItem = { id: string; title: string; date: string; time: string };
 const KEY = "webos-calendar-events-v1";
 function loadEvents(): EventItem[] { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as EventItem[]; } catch { return []; } }
-const today = new Date().toISOString().slice(0,10);
+const now = new Date();
+const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
 export default function CalendarApp() {
   const [events,setEvents] = useState<EventItem[]>(loadEvents);
   const [title,setTitle] = useState("");
