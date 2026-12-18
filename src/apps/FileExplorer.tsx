@@ -20,7 +20,7 @@ export default function FileExplorer() {
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
   const uploadRef = useRef<HTMLInputElement>(null);
-  const persist = (next: Entry[]) => { setEntries(next); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { setNotice("Storage is full. Remove large files and try again."); } };
+  const persist = (next: Entry[]) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); setEntries(next); } catch { setNotice("Storage is full. Remove large files and try again."); } };
   const visible = useMemo(() => entries.filter(e => e.parentId === folderId && e.name.toLowerCase().includes(search.toLowerCase())).sort((a,b) => a.type === b.type ? a.name.localeCompare(b.name) : a.type === "folder" ? -1 : 1), [entries, folderId, search]);
   const current = entries.find(e => e.id === folderId);
   const createFolder = () => {
