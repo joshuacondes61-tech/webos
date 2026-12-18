@@ -2,7 +2,7 @@
 
 A premium browser-based desktop environment built with React, TypeScript, and Vite.
 
-## Getting started
+## Run locally
 
 ```bash
 npm install
@@ -16,29 +16,31 @@ npm run build
 npm run preview
 ```
 
-## Current preview features
+## Current features
 
-- Responsive desktop workspace with three wallpapers
-- Application dock and searchable launcher (Ctrl/Cmd + K)
-- Draggable, focusable application windows
-- Minimize, maximize, restore, and close controls
-- Alt + Tab application switching
-- Notes saved automatically in browser storage
+- Responsive desktop workspace, wallpaper choices, dock, and searchable app launcher
+- Draggable, focusable, minimizable, maximizable, and closable application windows
+- Alt+Tab application switching and keyboard launcher shortcut (Ctrl/Cmd+K)
+- Notes with automatic browser-local saving
 - Calculator
-- File Explorer preview
-- Appearance settings and quick controls
-- App Library, Calendar, Media Player, and System Monitor previews
+- File Explorer with folder creation, multi-file upload, download, search, and deletion
+- Calendar with persistent event creation, date selection, and event removal
+- Media Player with local audio playback and native playback controls
+- Settings for theme, wallpaper, brightness, and volume preference
+- App Library, System Monitor, quick settings, and notifications panel
+- Installable PWA metadata and a service worker for previously cached app-shell assets
 
-## Scope and browser limitations
+## Storage and privacy
 
-WebOS runs inside the browser. It does not have unrestricted access to the host operating system, native Wi-Fi controls, hardware telemetry, or arbitrary shell commands. File access is provided only through browser-mediated user actions and permissions.
+Files, notes, and calendar events are stored in this browser's local storage. Uploaded files are limited to 3 MB each because the initial file workspace stores file data in browser storage. Clearing browser site data can remove this content. This is not a cloud drive or a server-backed sync service.
+
+## Browser limitations
+
+WebOS runs in a browser sandbox. It cannot directly control the computer's native Wi-Fi, hardware volume, system processes, or shell. Media playback uses browser-supported formats and user-selected local files. Offline support caches the app shell and same-origin assets after they have been visited online.
 
 ## Stack
 
-- React 18
-- TypeScript
-- Vite
+- React 18 and TypeScript
+- Vite 6
 - Lucide React
-- Browser LocalStorage (initial preferences and notes)
-
-This is the foundation for the broader WebOS roadmap.
+- Browser LocalStorage and Service Worker APIs
