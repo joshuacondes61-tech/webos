@@ -5,7 +5,10 @@ import "./styles.css";
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js").catch((error) => console.error("WebOS offline support could not be enabled:", error));
+    const serviceWorkerUrl = new URL("sw.js", new URL(import.meta.env.BASE_URL, window.location.origin));
+    void navigator.serviceWorker.register(serviceWorkerUrl).catch((error) => {
+      console.error("WebOS offline support could not be enabled:", error);
+    });
   });
 }
 
