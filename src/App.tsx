@@ -44,6 +44,12 @@ function App() {
   const [brightness, setBrightness] = useState(85);
   const [volume, setVolume] = useState(55);
   const [wifi, setWifi] = useState(true);
+  const [installedApps, setInstalledApps] = useState<AppId[]>(() => {
+    try { return JSON.parse(localStorage.getItem("webos-installed-apps") || '["files","notes","calculator","settings","monitor","store","calendar","music"]'); }
+    catch { return ["files","notes","calculator","settings","monitor","store","calendar","music"]; }
+  });
+  const [storeQuery, setStoreQuery] = useState("");
+  const [storeCategory, setStoreCategory] = useState("All");
   const [toast, setToast] = useState("");
   const [calc, setCalc] = useState("0");
   const [calcStored, setCalcStored] = useState<string | null>(null);
@@ -58,9 +64,11 @@ function App() {
   useEffect(() => { localStorage.setItem("webos-notes", notes); }, [notes]);
   useEffect(() => { localStorage.setItem("webos-wallpaper", wallpaper); }, [wallpaper]);
   useEffect(() => { localStorage.setItem("webos-theme", theme); }, [theme]);
+  useEffect(() => { localStorage.setItem("webos-installed-apps", JSON.stringify(installedApps)); }, [installedApps]);
 
   const active = windows.find(w => w.id === activeId);
   const openApp = (app: AppId) => {
+    if (!installedApps.includes(app)) { notify("Install this application from the App Library first."); return; }
     const existing = windows.find(w => w.app === app);
     if (existing) {
       setWorkspace(existing.workspace);
@@ -126,7 +134,15 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [windows, activeId]);
 
-  const apps = useMemo(() => (Object.keys(appInfo) as AppId[]).filter(id => appInfo[id].title.toLowerCase().includes(search.toLowerCase())), [search]);
+  const apps = useMemo(() => (Object.keys(appInfo) as AppId[]).filter(id => installedApps.includes(id) && appInfo[id].title.toLowerCase().includes(search.toLowerCase())), [search, installedApps]);
+  const installApp = (id: AppId) => { setInstalledApps(current => current.includes(id) ? current : [...current, id]); notify(appInfo[id].title + " installed successfully."); };
+  const uninstallApp = (id: AppId) => {
+    if (["files","settings","store"].includes(id)) { notify("This essential system application cannot be removed."); return; }
+    setInstalledApps(current => current.filter(app => app !== id));
+    setWindows(current => current.filter(win => win.app !== id));
+    if (active?.app === id) setActiveId(null);
+    notify(appInfo[id].title + " uninstalled.");
+  };
 
   const calculate = (key: string) => {
     if (/^[0-9.]$/.test(key)) setCalc(v => v === "0" ? key : v + key);
@@ -148,7 +164,7 @@ function App() {
     if (app === "files") return <FileExplorer />;
     if (app === "settings") return <div className="settings-app"><div className="settings-intro"><div className="settings-avatar"><Monitor size={25}/></div><div><h2>Personalize WebOS</h2><p>Make this space feel like yours.</p></div></div><section><h3>Appearance</h3><div className="setting-row"><div><b>Interface theme</b><small>Choose your preferred look</small></div><select value={theme} onChange={e => setTheme(e.target.value)}><option value="dark">Midnight dark</option><option value="light">Soft light</option></select></div><div className="setting-row"><div><b>Desktop wallpaper</b><small>Set the mood for your workspace</small></div><div className="wallpaper-options">{["aurora","violet","ocean"].map(w => <button aria-label={w + " wallpaper"} key={w} className={"wallpaper-dot " + w + (wallpaper === w ? " selected" : "")} onClick={() => setWallpaper(w)}/>)}</div></div><div className="setting-row"><div><b>Display brightness</b><small>Adjust desktop appearance</small></div><input type="range" min="35" max="100" value={brightness} onChange={e => setBrightness(Number(e.target.value))}/></div></section><section><h3>Sound</h3><div className="setting-row"><div><b>Output volume</b><small>Interface volume preference</small></div><input type="range" min="0" max="100" value={volume} onChange={e => setVolume(Number(e.target.value))}/></div></section><section><h3>About</h3><div className="about-card"><Sparkles size={19}/><div><b>WebOS Preview 0.1</b><small>A browser-based desktop experience.</small></div></div></section></div>;
     if (app === "monitor") return <div className="monitor-app"><div className="metric-grid"><div><small>OPEN WINDOWS</small><strong>{windows.filter(w => !w.minimized).length}</strong><span>Active workspace</span></div><div><small>INSTALLED APPS</small><strong>{Object.keys(appInfo).length}</strong><span>Built-in applications</span></div><div><small>UPTIME</small><strong>{now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</strong><span>Current session</span></div></div><div className="monitor-panel"><h3>Running applications</h3>{windows.map(w => <div className="process-row" key={w.id}><span>{appInfo[w.app].title}</span><span>{w.minimized ? "Minimized" : "Running"}</span><button onClick={() => minimizeWindow(w.id)}><Minus size={14}/></button></div>)}{windows.length === 0 && <p className="muted">No applications are currently open.</p>}</div></div>;
-    if (app === "store") return <div className="store-app"><div className="store-hero"><Sparkles size={22}/><div><h2>A little more possibility.</h2><p>Discover the tools built into your WebOS workspace.</p></div></div><div className="store-grid">{(Object.keys(appInfo) as AppId[]).filter(id => id !== "store").map(id => { const item = appInfo[id]; const Icon = item.icon; return <div className="store-card" key={id}><div className="store-icon" style={{color:item.color}}><Icon size={23}/></div><div><b>{item.title}</b><small>{item.subtitle}</small></div><button onClick={() => openApp(id)}>Open</button></div>; })}</div></div>;
+    if (app === "store") return <div className="store-app"><div className="store-hero"><Sparkles size={22}/><div><h2>WebOS App Library</h2><p>Manage the applications in your desktop workspace.</p></div></div><div className="store-toolbar"><div className="store-search"><Search size={14}/><input value={storeQuery} onChange={e=>setStoreQuery(e.target.value)} placeholder="Search applications..."/></div><div className="store-categories">{["All","Productivity","System","Lifestyle"].map(category=><button key={category} className={storeCategory===category?"category-active":""} onClick={()=>setStoreCategory(category)}>{category}</button>)}</div></div><div className="store-summary"><span><b>{installedApps.length}</b> installed</span><span>{(Object.keys(appInfo) as AppId[]).length} available</span></div><div className="store-grid">{(Object.keys(appInfo) as AppId[]).filter(id=>id!=="store").filter(id=>appInfo[id].title.toLowerCase().includes(storeQuery.toLowerCase()) || appInfo[id].subtitle.toLowerCase().includes(storeQuery.toLowerCase())).filter(id=>storeCategory==="All" || (storeCategory==="Productivity" && ["notes","calendar"].includes(id)) || (storeCategory==="System" && ["files","settings","monitor","calculator"].includes(id)) || (storeCategory==="Lifestyle" && ["music"].includes(id))).map(id=>{const item=appInfo[id];const Icon=item.icon;const installed=installedApps.includes(id);const essential=["files","settings"].includes(id);return <div className="store-card" key={id}><div className="store-icon" style={{color:item.color}}><Icon size={23}/></div><div className="store-card-info"><b>{item.title}</b><small>{item.subtitle}</small><em>{installed?"Installed": "Available to install"}</em></div>{installed?<div className="store-actions"><button onClick={()=>openApp(id)}>Open</button>{!essential&&<button className="store-remove" title="Uninstall" onClick={()=>uninstallApp(id)}>Remove</button>}</div>:<button className="store-install" onClick={()=>installApp(id)}>Install</button>}</div>;})}{(Object.keys(appInfo) as AppId[]).filter(id=>id!=="store").filter(id=>appInfo[id].title.toLowerCase().includes(storeQuery.toLowerCase()) || appInfo[id].subtitle.toLowerCase().includes(storeQuery.toLowerCase())).filter(id=>storeCategory==="All" || (storeCategory==="Productivity" && ["notes","calendar"].includes(id)) || (storeCategory==="System" && ["files","settings","monitor","calculator"].includes(id)) || (storeCategory==="Lifestyle" && ["music"].includes(id))).length===0&&<div className="store-empty">No applications match your search.</div>}</div></div>;
     if (app === "calendar") return <CalendarApp />;
     return <MediaPlayer />;
   };
@@ -157,7 +173,7 @@ function App() {
     <div className={"desktop wallpaper-" + wallpaper} onClick={() => { setMenuOpen(false); setNotificationsOpen(false); setQuickOpen(false); }}>
       <div className="desktop-brand"><div className="brand-mark"><Command size={18}/></div><span>webos</span><i>PREVIEW</i></div>
       <div className="desktop-shortcuts">
-        {(["files","notes","store","settings"] as AppId[]).map(id => { const Icon = appInfo[id].icon; return <button key={id} className="desktop-shortcut" onClick={e => { e.stopPropagation(); openApp(id); }}><span style={{color:appInfo[id].color}}><Icon size={25}/></span><small>{appInfo[id].title}</small></button>; })}
+        {(["files","notes","store","settings"] as AppId[]).filter(id=>installedApps.includes(id)).map(id => { const Icon = appInfo[id].icon; return <button key={id} className="desktop-shortcut" onClick={e => { e.stopPropagation(); openApp(id); }}><span style={{color:appInfo[id].color}}><Icon size={25}/></span><small>{appInfo[id].title}</small></button>; })}
       </div>
       <header className="topbar" onClick={e => e.stopPropagation()}>
         <button className="top-brand" onClick={() => setMenuOpen(v => !v)}><span className="brand-mark small"><Command size={14}/></span><b>WebOS</b><ChevronDown size={13}/></button>
@@ -187,7 +203,7 @@ function App() {
       {notificationsOpen && <div className="notification-panel" onClick={e=>e.stopPropagation()}><div className="panel-heading"><div><b>Notifications</b><small>You're all caught up</small></div><button onClick={()=>setNotificationsOpen(false)}><X size={16}/></button></div><div className="empty-notifications"><div><Bell size={22}/></div><b>Nothing new right now</b><p>When something needs your attention, you'll find it here.</p></div></div>}
 
       <div className="dock-wrap" onClick={e=>e.stopPropagation()}><div className="dock">
-        {(["files","notes","calculator","calendar","music","store","monitor","settings"] as AppId[]).map(id=>{const Icon=appInfo[id].icon;const isOpen=windows.some(w=>w.app===id);return <button key={id} className={"dock-app "+(active?.app===id?"dock-selected":"")} title={appInfo[id].title} onClick={()=>openApp(id)}><Icon size={22}/>{isOpen&&<i/>}</button>;})}
+        {(["files","notes","calculator","calendar","music","store","monitor","settings"] as AppId[]).filter(id=>installedApps.includes(id)).map(id=>{const Icon=appInfo[id].icon;const isOpen=windows.some(w=>w.app===id);return <button key={id} className={"dock-app "+(active?.app===id?"dock-selected":"")} title={appInfo[id].title} onClick={()=>openApp(id)}><Icon size={22}/>{isOpen&&<i/>}</button>;})}
         <div className="dock-divider"/><button className="dock-app" title="All applications" onClick={()=>setMenuOpen(v=>!v)}><Grid2X2 size={20}/></button>
       </div></div>
       {toast && <div className="toast"><Check size={15}/>{toast}</div>}
